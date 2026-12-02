@@ -57,6 +57,12 @@ function clean(coll: string, data: Patch): Patch | string {
       else if (k === "doneManual" && typeof v === "boolean") out[k] = v;
       else if (k === "doneAt" && typeof v === "string" && DAY.test(v)) out[k] = v;
       else return `바꿀 수 없는 항목입니다: ${k}`;
+    } else if (coll === "todos") {
+      // 내 할 일 메모 (2026-12-02): 폰에서 추가·고치기·완료·되돌리기·지우기
+      if (k === "text" && typeof v === "string" && v.trim() && v.length <= 1000) out[k] = v.trim();
+      else if ((k === "createdAt" || k === "doneAt") && (v === "" || (typeof v === "string" && v.length <= 40 && !isNaN(Date.parse(v))))) out[k] = v;
+      else if ((k === "done" || k === "deleted") && typeof v === "boolean") out[k] = v;
+      else return `바꿀 수 없는 항목입니다: ${k}`;
     } else if (coll === "notes") {
       if (k === "deleted" && v === true) out[k] = true;
       else if ((k === "deletedAt" || k === "updatedAt") && typeof v === "string" && v.length <= 40) out[k] = v;
@@ -111,7 +117,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "JSON 형식이 아닙니다." }, { status: 400 });
   }
   const { path, data } = (body ?? {}) as { path?: unknown; data?: unknown };
-  const m = typeof path === "string" ? /^(issues|qmeet|notes|iqc|field|trace|supwait)\/(.+)$/.exec(path) : null;
+  const m = typeof path === "string" ? /^(issues|qmeet|notes|iqc|field|trace|supwait|todos)\/(.+)$/.exec(path) : null;
   if (m && m[1] === "notes" && m[2].startsWith("h-")) return Response.json({ error: "예전 대장 기록은 지울 수 없습니다." }, { status: 400 });
   if (!m || !ID.test(m[2])) return Response.json({ error: "대상 형식이 올바르지 않습니다." }, { status: 400 });
   if (!data || typeof data !== "object" || Array.isArray(data)) return Response.json({ error: "data가 필요합니다." }, { status: 400 });
