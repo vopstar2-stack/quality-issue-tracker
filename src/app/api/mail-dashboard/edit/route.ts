@@ -72,6 +72,8 @@ function clean(coll: string, data: Patch): Patch | string {
     } else if (coll === "issues") {
       if (k === "status" && (v === "open" || v === "closed")) out[k] = v;
       else if (k === "level" && (v === "red" || v === "yellow" || v === "white")) out[k] = v;
+      // 완료 누른 시각 (2026-12-02) — 다시 열면 ""
+      else if (k === "closedAt" && (v === "" || (typeof v === "string" && v.length <= 40 && !isNaN(Date.parse(v))))) out[k] = v;
       else return `바꿀 수 없는 항목입니다: ${k}`;
     } else {
       if ((k === "stage" && QST.includes(String(v))) || (k === "stageBefore" && (v === "" || QST.includes(String(v))))) out[k] = v;
