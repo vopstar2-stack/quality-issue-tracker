@@ -21,7 +21,7 @@ const DAY = /^(\d{4}-\d{2}-\d{2})?$/;
 type Patch = Record<string, unknown>;
 type Row = { path: string; data: Patch; at: string };
 
-const LOCS = ["현장 장착", "회수 중", "품질팀 보관", "HW개발팀", "협력사", "창고 재고", "폐기", "미상"];
+const LOCS = ["현장 장착", "회수 중", "CS 회수완료", "품질팀 보관", "HW개발팀", "협력사", "창고 재고", "폐기", "미상"];
 const KEY = /^[A-Za-z][A-Za-z0-9]{0,30}$/;
 const DEF_BLOCK = new Set(["id", "mails", "traceIds"]);
 const str = (v: unknown, n = 4000) => typeof v === "string" && v.length <= n;
