@@ -326,7 +326,7 @@ export default function MemoBoard({
           <div
             className={
               view === "grid"
-                ? "grid grid-cols-1 gap-4 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4"
+                ? "grid grid-cols-1 items-start gap-4 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4"
                 : "flex flex-col gap-3"
             }
           >
@@ -334,16 +334,10 @@ export default function MemoBoard({
               <article
                 key={m.id}
                 onClick={() => setEditing({ mode: "edit", memo: m })}
-                className={`group flex cursor-pointer flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-emerald-400 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-950 ${
-                  view === "grid" ? "h-64" : ""
-                }`}
+                className={`group flex cursor-pointer flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-emerald-400 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-950`}
               >
                 <div className="flex items-start gap-2">
-                  <p
-                    className={`min-w-0 flex-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200 ${
-                      view === "grid" ? (m.images.length ? "line-clamp-3" : "line-clamp-6") : "line-clamp-3"
-                    }`}
-                  >
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
                     {m.content}
                   </p>
                   <button
@@ -361,21 +355,16 @@ export default function MemoBoard({
                   </button>
                 </div>
                 {m.images.length > 0 && (
-                  <div className="mt-2 flex gap-1.5">
-                    {m.images.slice(0, 4).map((url, i) => (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {m.images.map((url) => (
                       <div key={url} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-neutral-100 dark:bg-neutral-900">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                        {i === 3 && m.images.length > 4 && (
-                          <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-semibold text-white">
-                            +{m.images.length - 3}
-                          </span>
-                        )}
                       </div>
                     ))}
                   </div>
                 )}
-                <div className="mt-auto border-t border-neutral-100 pt-3 text-xs text-neutral-400 dark:border-neutral-800">
+                <div className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-400 dark:border-neutral-800">
                   {m.folder} ·{formatDate(sort === "created" ? m.created_at : m.updated_at)}
                 </div>
               </article>
