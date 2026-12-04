@@ -142,6 +142,23 @@ async function ensureSchema(pool: Pool): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
+    -- 메일 상황판 원본 DB (2026-12-04): claude.ai 상황판 DB를 대신한다. 문서 하나에 행 하나.
+    -- 지운 문서는 deleted=true로 남겨서, 바뀐 것만 다시 읽는 화면이 지운 것도 알 수 있게 한다.
+    CREATE TABLE IF NOT EXISTS mail_docs (
+      coll TEXT NOT NULL,
+      id TEXT NOT NULL,
+      data JSONB NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1,
+      deleted BOOLEAN NOT NULL DEFAULT false,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+      PRIMARY KEY (coll, id)
+    );
+    CREATE INDEX IF NOT EXISTS mail_docs_updated ON mail_docs (updated_at);
+    CREATE TABLE IF NOT EXISTS mail_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
     -- 없앤 '내 할 일' 앱이 쓰던 테이블 정리 (2026-11-18)
     DROP TABLE IF EXISTS my_memos, my_item_state, push_subscriptions, app_status;
   `);
@@ -161,4 +178,21 @@ export async function query<T>(text: string, params: unknown[] = []): Promise<T[
   await schemaReady;
   const result = await pool.query(text, params);
   return result.rows as T[];
+}
+
+// 여러 문을 한 트랜잭션으로 (메일 상황판 문서 쓰기 묶음)
+export async function withTx<T>(fn: (q: <R>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>): Promise<T> {
+  await query("SELECT 1");
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const out = await fn(async <R,>(text: string, params: unknown[] = []) => (await client.query(text, params)).rows as R[]);
+    await client.query("COMMIT");
+    return out;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
