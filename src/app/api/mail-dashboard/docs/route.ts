@@ -12,8 +12,7 @@ export const dynamic = "force-dynamic";
 //     ?path=issues/abc    문서 하나
 //   응답 {next, docs:[{coll,id,data,version,updatedAt,deleted}]} — 다음엔 since=next 로 읽는다.
 // - 쓰기(POST {writes:[{op:"set"|"update"|"delete", path, data?, ifVersion?}]}):
-//     메일 정리(사내 PC 예약 작업)는 업로드 토큰(Authorization: Bearer …),
-//     화면(PC·폰 브라우저)은 쓰기 키(x-write-key)로. 묶음은 한 트랜잭션 — 하나라도 실패하면 아무것도 안 바뀐다.
+//     키·토큰 없이 쓴다(2026-12-05부터). 묶음은 한 트랜잭션 — 하나라도 실패하면 아무것도 안 바뀐다.
 //     update는 있는 문서에 필드를 덮어쓴다("a.b" 같은 점 경로 지원). ifVersion이 다르면 409.
 // - 쓰기 키 정하기: POST {setWriteKey:"…"} + 업로드 토큰. 키 자체는 저장하지 않고 sha256만 둔다.
 
@@ -41,16 +40,6 @@ const out = (d: Doc) => ({
   coll: d.coll, id: d.id, data: d.deleted ? {} : d.data, version: d.version,
   updatedAt: new Date(d.updated_at).toISOString(), deleted: d.deleted,
 });
-
-async function authorized(request: NextRequest): Promise<boolean> {
-  const token = process.env.QUALITY_DASHBOARD_UPLOAD_TOKEN;
-  const auth = request.headers.get("authorization") || "";
-  if (token && same(auth, `Bearer ${token}`)) return true;
-  const key = request.headers.get("x-write-key") || "";
-  if (!key) return false;
-  const rows = await query<{ value: string }>("SELECT value FROM mail_settings WHERE key = 'write_key_sha256'");
-  return !!rows[0] && same(sha(key), rows[0].value);
-}
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -100,9 +89,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return Response.json({ error: "JSON 형식이 아닙니다." }, { status: 400 });
   }
-  if (!(await authorized(request))) {
-    return Response.json({ error: "쓰기 키가 필요합니다.", code: "unauthorized" }, { status: 401 });
-  }
+  // 2026-12-05: 쓰기 키 없이 누구나 쓴다 (김원수 수석 혼자 쓰는 주소, 키 입력이 번거롭다는 결정).
   const b = (body ?? {}) as { writes?: unknown; setWriteKey?: unknown };
 
   if (b.setWriteKey !== undefined) {
