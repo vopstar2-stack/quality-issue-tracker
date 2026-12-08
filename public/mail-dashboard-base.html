@@ -1041,7 +1041,7 @@ async function loadWebNotes(){ if(!NOTES_API) return; try{ const r=await fetch(N
 
 function issueCard(i, open){
   const lv=LV[i.level]||LV.white;
-  const mails=(i.mails||[]).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const mails=(i.mails||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));  // 최신 메일이 위 (2026-12-08 사용자 요청)
   const filt=[S.onlyNew?"새 소식만":"",S.onlyDue?"기한 임박만":""].filter(Boolean);
   return `<details class="issue ${esc(i.level)}${i.id===S.focusId?" focus":""}" data-id="${esc(i.id)}" ${open?"open":""}>
     <summary>
